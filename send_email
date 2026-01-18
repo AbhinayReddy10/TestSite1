@@ -1,0 +1,56 @@
+<?php
+// 1. CONFIGURATION
+// The email address where you want to receive the enquiries
+$recipient_email = "apakanati10@ashwatth.co.uk";
+
+// 2. CHECK IF THE FORM WAS SUBMITTED
+if ($_SERVER["REQUEST_METHOD"] == "POST") {
+
+    // 3. COLLECT AND SANITIZE FORM DATA
+    // We use strip_tags() and htmlspecialchars() to prevent security issues
+    $firstname = strip_tags(trim($_POST["firstname"]));
+    $lastname  = strip_tags(trim($_POST["lastname"]));
+    $email     = filter_var(trim($_POST["email"]), FILTER_SANITIZE_EMAIL);
+    $phone     = strip_tags(trim($_POST["phone"]));
+    $message   = trim($_POST["message"]);
+
+    // 4. VALIDATION
+    // Check that required fields are not empty
+    if (empty($firstname) || empty($lastname) || empty($message) || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+        // If data is missing or email is invalid, stop and show error
+        http_response_code(400);
+        echo "Please complete the form and provide a valid email address.";
+        exit;
+    }
+
+    // 5. BUILD THE EMAIL CONTENT
+    $subject = "New Business Enquiry from $firstname $lastname";
+
+    $email_content = "Name: $firstname $lastname\n";
+    $email_content .= "Email: $email\n";
+    $email_content .= "Phone: $phone\n\n";
+    $email_content .= "Message:\n$message\n";
+
+    // 6. EMAIL HEADERS
+    // This ensures the email looks like it comes from the website, but allows you to hit 'Reply' to the user
+    $headers = "From: Website Contact Form <noreply@ashwatth.co.uk>\r\n";
+    $headers .= "Reply-To: $email\r\n";
+
+    // 7. SEND THE EMAIL
+    if (mail($recipient_email, $subject, $email_content, $headers)) {
+        // Success: Redirect back to the homepage or a thank-you page
+        // For now, we redirect back to the home page with a success flag
+        header("Location: index.html?status=success");
+        exit;
+    } else {
+        // Failure
+        http_response_code(500);
+        echo "Oops! Something went wrong and we couldn't send your message.";
+    }
+
+} else {
+    // If someone tries to open this file directly without submitting the form
+    http_response_code(403);
+    echo "please enter required details";
+}
+?>
